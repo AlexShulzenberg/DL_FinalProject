@@ -1,0 +1,27 @@
+{
+  "classes": [
+    "a photo of nature or a landscape",
+    "a photograph of a pet or wild animal",
+    "a photo of a party or celebration",
+    "a photo of food",
+    "a photo of a car or vehicle",
+    "a portrait of one or more people",
+    "a photo of musical instruments",
+    "a photo of sports or exercise",
+    "a photo of a beach or the sea",
+    "a photo of an indoor room"
+  ],
+  "db_dict": {
+    "a photo of nature or a landscape": "nature",
+    "a photograph of a pet or wild animal": "animals",
+    "a photo of a party or celebration": "party",
+    "a photo of food": "food",
+    "a photo of a car or vehicle": "cars",
+    "a portrait of one or more people": "people",
+    "a photo of musical instruments": "music",
+    "a photo of sports or exercise": "sports",
+    "a photo of a beach or the sea": "beach",
+    "a photo of an indoor room": "interiors"
+  },
+  "th_others": 0.7
+}
