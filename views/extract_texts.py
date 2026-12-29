@@ -1,12 +1,11 @@
 #!/usr/bin/env python
 # coding: utf-8
 
-"""Extract texts (OCR): template page for the final project assignment."""
+"""Extract text from images and PDF files."""
 
 import os
 import io
 import pytesseract
-import pandas as pd
 import streamlit as st
 from PIL import Image
 from pdf2image import convert_from_bytes
@@ -58,98 +57,57 @@ st.divider()
 ####################################
 
 import shutil
-import re
 
 if shutil.which('tesseract') is None:
     windows_path = r'C:\Program Files\Tesseract-OCR\tesseract.exe'
     if os.path.isfile(windows_path):
         pytesseract.pytesseract.tesseract_cmd = windows_path
 
-@st.cache_resource
-def load_summarizer():
-    from transformers import pipeline
-    return pipeline(
-        'summarization',
-        model='Falconsai/text_summarization'
-    )
+from app import rag
+from pypdf import PdfReader
 
 
-def summarize_text(text, summarizer):
-    tokenizer = summarizer.tokenizer
-    limit = tokenizer.model_max_length
-    tokens = tokenizer.encode(text, add_special_tokens=False, verbose=False)
-    budget = limit - tokenizer.num_special_tokens_to_add(pair=False)
-    if len(tokens) <= budget:
-        chunks = [text]
-    else:
-        sentences = re.split(r'(?<=[.!?])\s+', re.sub(r'\s+', ' ', text.strip()))
-        chunks = []
-        current = ''
-        for sentence in sentences:
-            candidate = f'{current} {sentence}'.strip()
-            if len(tokenizer.encode(candidate, add_special_tokens=True, verbose=False)) <= limit:
-                current = candidate
-                continue
-            if current:
-                chunks.append(current)
-                current = ''
-            sentence_tokens = tokenizer.encode(sentence, add_special_tokens=False, verbose=False)
-            while len(sentence_tokens) > budget:
-                chunks.append(tokenizer.decode(sentence_tokens[:budget], skip_special_tokens=True))
-                sentence_tokens = sentence_tokens[budget:]
-            current = tokenizer.decode(sentence_tokens, skip_special_tokens=True)
-        if current:
-            chunks.append(current)
-
-    summaries = []
-    for chunk in chunks:
-        token_count = len(tokenizer.encode(chunk, add_special_tokens=False, verbose=False))
-        if token_count < 30:
-            summaries.append(chunk)
-            continue
-        max_length = min(130, max(30, int(token_count * 0.45)))
-        result = summarizer(
-            chunk,
-            max_new_tokens=max_length,
-            min_new_tokens=min(20, max_length - 1),
-            truncation=False,
-        )
-        summaries.append(result[0]['summary_text'].strip())
-    return ' '.join(summaries)
+def extract_upload(upload, lang):
+    data = upload.getvalue()
+    if not upload.name.lower().endswith(".pdf"):
+        with Image.open(io.BytesIO(data)) as image:
+            return pytesseract.image_to_string(image, lang=lang)
+    pages = []
+    for number, page in enumerate(PdfReader(io.BytesIO(data)).pages, 1):
+        content = (page.extract_text() or "").strip()
+        if not content:
+            image = convert_from_bytes(data, first_page=number, last_page=number)[0]
+            content = pytesseract.image_to_string(image, lang=lang)
+        pages.append(content)
+    return "\n\n".join(pages)
 
 
-uploaded_file = st.file_uploader(
-    'Upload an image or PDF',
-    type=['jpg', 'jpeg', 'png', 'pdf']
-)
+uploaded_file = st.file_uploader("Upload an image or PDF", type=["jpg", "jpeg", "png", "pdf"])
+language = st.selectbox("OCR language", ["eng", "rus", "eng+rus"],
+                        help="Install the corresponding Tesseract language data before scanning.")
+if uploaded_file and st.button("Extract text"):
+    try:
+        with st.spinner("Extracting text..."):
+            extracted = extract_upload(uploaded_file, language)
+        st.session_state["ocr_text"] = extracted
+        st.session_state["ocr_source"] = uploaded_file.name
+        st.session_state["ocr_editor"] = extracted
+    except Exception as exc:
+        st.error(f"Could not read this file. Check Tesseract, the language pack and, for scanned PDFs, Poppler. {exc}")
 
-if uploaded_file is not None:
-    if st.button('Extract text'):
-        with st.spinner('Extracting text...'):
-            if uploaded_file.type == 'application/pdf':
-                images = convert_from_bytes(uploaded_file.getvalue())
-            else:
-                images = [Image.open(uploaded_file)]
-
-            text = '\n\n'.join(
-                pytesseract.image_to_string(image, lang='eng')
-                for image in images
-            )
-
-            st.session_state['ocr_text'] = text
-
-if 'ocr_text' in st.session_state:
-    text = st.text_area(
-        'Extracted text',
-        value=st.session_state['ocr_text'],
-        height=250
-    )
-
-    if st.button('Summarize'):
+if "ocr_text" in st.session_state:
+    source = st.session_state.get("ocr_source", "scan")
+    st.caption(f"Current source: {source}. Edited text is available in Texts search in this session.")
+    st.session_state.setdefault("ocr_editor", st.session_state["ocr_text"])
+    text = st.text_area("Extracted text", key="ocr_editor", height=250)
+    st.session_state["ocr_text"] = text
+    st.session_state["ocr_for_search"] = (source, text)
+    if st.button("Summarize"):
         if text.strip():
-            with st.spinner('Creating summary...'):
-                result = summarize_text(text, load_summarizer())
-                st.write('#### Summary')
-                st.write(result)
+            with st.spinner("Creating summary with Qwen..."):
+                try:
+                    st.text(rag.summarize([text]))
+                except Exception as exc:
+                    st.error(f"Could not run Qwen: {exc}")
         else:
-            st.warning('There is no text to summarize.')
+            st.warning("There is no text to summarize.")

@@ -1,31 +1,30 @@
-# Working library set for the CV final project app.
-# Mirrors the install pins from topic_09/topic_09_cvfinalproject.ipynb.
+# Python 3.11 | Streamlit and shared data processing
+streamlit>=1.49,<2
+numpy>=1.26,<3
+pandas>=2,<4
+Pillow>=10
 
-# Streamlit UI (st.navigation / st.Page need >= 1.49)
-streamlit>=1.49
-
-# Libraries used directly by the app and its models
-numpy
-pandas
-Pillow
-torch
-torchvision
-
-# OpenCV first, pinned to the 4.x line: it must be in place BEFORE ultralytics,
-# otherwise ultralytics pulls the latest OpenCV 5.x (see Topic 7).
+# Computer vision
+torch==2.11.0
+torchvision==0.26.0
 opencv-python<5
-
-# Topic 5: Ultralytics YOLO for object detection / segmentation
-ultralytics>=8.4.229
-
-# Topic 6: Hugging Face transformers for BLIP captioning and CLIP zero-shot
-transformers
-
-# Topic 7: DeepFace — a pinned set of versions that work together in this image
+ultralytics>=8.4.229,<9
 tensorflow-cpu==2.21.0
 tf-keras==2.21.0
 protobuf<8
 deepface==0.0.95
 
-pytesseract
-pdf2image
+# OCR wrappers. Native Tesseract and Poppler setup is in README.md.
+pytesseract>=0.3.13
+pdf2image>=1.17
+pypdf>=5
+
+# Document search, local generation and summaries
+beautifulsoup4>=4.12
+scikit-learn>=1.5,<2
+transformers>=4.57,<5
+huggingface-hub>=0.34,<1
+
+# Notebook
+ipython>=8
+ipykernel>=6

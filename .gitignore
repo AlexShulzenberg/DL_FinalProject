@@ -1,0 +1,23 @@
+# Local Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.pytest_cache/
+.cache/
+
+# Credentials and machine-specific settings
+.env
+.env.*
+.streamlit/secrets.toml
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Include the submitted history, excluding SQLite sidecars and backups.
+!/.local_chats/
+/.local_chats/*
+!/.local_chats/history.sqlite3
+!history.log
